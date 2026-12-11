@@ -19,7 +19,10 @@ const HELP: &str = "onedoor <command>
 fn arg(args: &[String], flag: &str) -> Option<String> { args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1).cloned()) }
 fn root() -> String { std::env::var("ONEDOOR_ROOT").unwrap_or_else(|_| ".".into()) }
 fn approvals_path() -> PathBuf { PathBuf::from(format!("{}/runtime/approvals.json", root())) }
-fn ctx() -> Ctx { Ctx::open(&Paths::repo(&root())).unwrap_or_else(|e| { eprintln!("open failed: {e}"); std::process::exit(2) }) }
+fn ctx() -> Ctx {
+    let mut paths = Paths::repo(&root());
+    if std::env::var("ONEDOOR_CASES").as_deref() == Ok("off") { paths.cases = None; }
+    Ctx::open(&paths).unwrap_or_else(|e| { eprintln!("open failed: {e}"); std::process::exit(2) }) }
 fn print(v: &serde_json::Value) { println!("{}", serde_json::to_string_pretty(v).unwrap()); }
 
 fn main() {

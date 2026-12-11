@@ -50,6 +50,9 @@ pub fn screen(ctx: &mut Ctx, body: &J, channel: &str) -> (u16, J) {
         let max_days = ctx.policy.max_retention_days;
         let policy = ctx.policy.clone();
         let now = now_ms();
+        if ctx.cases.is_none() {
+            out["saved_case"] = json!({"disabled": "case storage is off in this deployment (ephemeral serverless disk); nothing was stored"});
+        }
         if let Some(cs) = ctx.cases.as_mut() {
             match cs.save(&prof, &consent, &ids, now, max_days) {
                 Ok(id) => {
@@ -76,7 +79,14 @@ pub fn handle(ctx: &mut Ctx, method: &str, url: &str, body: &str) -> (u16, Strin
     let parsed: J = serde_json::from_str(body).unwrap_or(J::Null);
     match (method, path) {
         ("GET", "/") => html(INDEX_HTML),
-        ("GET", "/api/health") => js(200, json!({"ok": true, "store": "store/onedoor.rl", "engine": "relate 1.6.0"})),
+        ("GET", "/api/health") => {
+            let chain = ctx.audit.verify_chain().map(|c| c.ok).unwrap_or(false);
+            js(200, json!({"ok": true, "brand": "LevelUpWorld OneDoor", "mode": std::env::var("ONEDOOR_MODE").unwrap_or_else(|_| "dev".into()),
+                "engine": "relate 1.6.0", "graph_layer": std::env::var("ONEDOOR_GRAPH_LAYER").unwrap_or_else(|_| "embedded relate (store/onedoor.rl)".into()),
+                "pqc": {"kem": "ML-KEM-768 + X25519 (HKDF-SHA256)", "sig": "ML-DSA-65 + Ed25519", "at_rest": "AES-256-GCM, DEK wrapped by hybrid KEM", "transit": "/api/secure/*"},
+                "compliance": {"rules": compliance::check_rules_map(&ctx.rules_path).ok(), "monitor": "on every API call", "disclaimer": "Engineering checklist, not legal advice"},
+                "audit_chain_ok": chain, "cases": if ctx.cases.is_some() { "on (encrypted)" } else { "off" }}))
+        }
         ("GET", "/api/graph") => match agents::graph_view(&mut ctx.graph) { Ok(v) => js(200, v), Err(e) => js(500, json!({"error": e.to_string()})) },
         ("GET", "/api/search") => {
             let q = query.split('&').find_map(|kv| kv.strip_prefix("q=")).unwrap_or("");
