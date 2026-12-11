@@ -53,7 +53,7 @@ git clone <this repo> && cd onedoor
 cargo run --release -- build          # agents rebuild store/onedoor.rl; prints the step trajectory
 cargo run --release -- serve          # UI + API at http://127.0.0.1:8787
 cargo run --release -- screen --size 4 --income 60000 --state WA --flags child_under_5,school_age_child
-cargo test                            # 45 tests, all offline
+cargo test                            # 44 tests, all offline
 ```
 
 No API keys or paid services are needed. There are no LLM calls: the agents are deterministic and cite sources, so every answer can be checked.
