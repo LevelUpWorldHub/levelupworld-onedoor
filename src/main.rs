@@ -78,6 +78,9 @@ fn main() {
             println!("HTTP {code}; decrypted status {}; likely programs: {}", out["status"], out["body"]["likely"].as_array().map(|a| a.len()).unwrap_or(0));
         }
         "inject" => inject(&args),
+        // public hybrid verifying key of the ring under ONEDOOR_ROOT, for pinning by clients
+        "pubkey" => { let c = ctx(); print(&serde_json::to_value(c.ring.verifying_key()).unwrap()); }
+        "secure-client" => secure_client(&args),
         "release" => {
             let action = args.get(1).cloned().unwrap_or_default();
             match gate::release(&action, args.iter().any(|a| a == "--execute"), &PathBuf::from(format!("{}/runtime/release-approvals.json", root())), &PathBuf::from(format!("{}/runtime", root()))) {
@@ -121,4 +124,24 @@ fn inject(args: &[String]) {
     }
     std::fs::write(&dpath, serde_json::to_string_pretty(&d).unwrap()).unwrap();
     println!("{}", json!({"injected": kind}));
+}
+
+/// Remote hybrid-PQC round trip against a deployed API: verify the server hello against a pinned key,
+/// seal the request with ML-KEM-768 + X25519, POST it (via curl), open the sealed response.
+fn secure_client(args: &[String]) {
+    let base = args.get(1).cloned().unwrap_or_else(|| { eprintln!("usage: secure-client <base-url> --pin <vk.json>"); std::process::exit(2) });
+    let pin: onedoor::pqc::HybridVerifyingKey = serde_json::from_str(&std::fs::read_to_string(arg(args, "--pin").expect("--pin")).unwrap()).unwrap();
+    let curl = |extra: &[&str], url: String| -> String {
+        let out = std::process::Command::new("curl").args(["-s", "--max-time", "30"]).args(extra).arg(url).output().expect("curl");
+        String::from_utf8_lossy(&out.stdout).to_string()
+    };
+    let hello: transit::ServerHello = serde_json::from_str(&curl(&[], format!("{base}/api/secure/hello"))).expect("hello");
+    let body = json!({"household_size": 3, "annual_income": 30000, "state": "WA", "flags": ["child_under_5"]});
+    let (sess, req) = match transit::ClientSession::seal(&hello, &pin, &body) { Ok(x) => x, Err(e) => { print(&json!({"ok": false, "error": e.to_string()})); std::process::exit(1) } };
+    let resp = curl(&["-X", "POST", "-H", "content-type: application/json", "--data", &serde_json::to_string(&req).unwrap()], format!("{base}/api/secure/screen"));
+    let sr: transit::SecureResponse = serde_json::from_str(&resp).expect("sealed response");
+    match sess.open(&sr) {
+        Ok(v) => print(&json!({"ok": true, "status": v["status"], "first_door": v["body"]["first_door"]["id"], "likely": v["body"]["likely"].as_array().map(|a| a.len()), "checker_pass": v["body"]["checker"]["pass"], "sealed_bytes": sr.body.len()})),
+        Err(e) => { print(&json!({"ok": false, "error": e.to_string()})); std::process::exit(1) }
+    }
 }
