@@ -2,7 +2,9 @@
 
 Find the one benefits application that opens the most doors: a public-benefits graph on Relate, where "enrollment in A qualifies you for B" is a relationship you can traverse.
 
-![OneDoor results](docs/screenshots/onedoor-ui.png)
+**Live demo:** https://levelupworld-onedoor.vercel.app · **Repo:** https://github.com/LevelUpWorldHub/levelupworld-onedoor
+
+![LevelUpWorld OneDoor results](preview/02-results-first-door.png)
 
 ## Use case
 
@@ -49,7 +51,7 @@ Who benefits: families and individuals screening themselves, plus caseworkers, 2
 Prerequisites: Rust 1.88+ (`rustup`), and optionally the `relate` CLI for inspecting the store (`curl -sSfL https://relatedb.ai/install.sh | bash`).
 
 ```bash
-git clone <this repo> && cd onedoor
+git clone https://github.com/LevelUpWorldHub/levelupworld-onedoor && cd levelupworld-onedoor
 cargo run --release -- build          # agents rebuild store/onedoor.rl; prints the step trajectory
 cargo run --release -- serve          # UI + API at http://127.0.0.1:8787
 cargo run --release -- screen --size 4 --income 60000 --state WA --flags child_under_5,school_age_child
@@ -75,6 +77,25 @@ relate --database store/onedoor.rl --read-only "MATCH p=(:Program {id:'snap'})-[
 | `audit [verify\|tail]` | Verifies the signed, hash-chained ledger, or shows recent rows. |
 | `secure-demo` | Runs a hybrid ML-KEM-768 + X25519 request/response round trip against the API handler. |
 | `release <publish-repo\|devpost-submit\|video-upload\|deploy> [--execute]` | The production approval gate: a dry run by default, and refused unless approved. |
+
+## Neo4j AuraDB (production)
+
+Relate stays the in-process engine for screening, path reasoning and the signed audit ledger. In production the same public graph is
+mirrored into **Neo4j AuraDB** (idempotent `MERGE` on every cold start), `/api/graph` reads from Aura (falls back to embedded Relate), and
+every screening call writes a content-hash-deduplicated `:Trajectory` node (request digest + outcome only). Transport is Bolt
+(`neo4j+s://`) with an automatic fallback to the HTTPS Query API v2. Schema: `neo4j/schema.cypher` (16 constraints incl. unique
+`content_hash` on `:AuditRow`, `:Trajectory`, `:Finding`, `:StressCycle`, `:DeploymentDecision`), applied by
+`scripts/aura_schema.py` (dry run by default, `--apply`). Credentials come only from env (`NEO4J_URI`, `NEO4J_USERNAME`,
+`NEO4J_PASSWORD`, `NEO4J_DATABASE`) or the gitignored `secrets/aura.env`. Code: `deploy/vercel/api/aura.js`.
+
+## Stress gate and model tiering
+
+`scripts/stress_loop.py` runs exactly 3 cycles: the full test suite plus deliberately planted failures (missing source, bad threshold,
+PII in the dataset, dangling edge, the same-node collision of a bad threshold with a dangling edge, plaintext sensitive field, missing
+consent, retention breach, transient ingest/link failures, a heal-cap overrun). Each failure must be caught at its exact point and healed;
+each cycle and injection is stored as a content-hashed row (`runtime/stress.rl`). Results are in [GATE.md](GATE.md).
+Every model-eligible task is routed by `config/model-routes.json` (cheapest viable tier; the top tier is pinned for PQC, security and
+legal/compliance work) and each decision is logged as a hashed `model_route` audit row. OneDoor itself makes no LLM calls.
 
 ## Where the data lives
 
