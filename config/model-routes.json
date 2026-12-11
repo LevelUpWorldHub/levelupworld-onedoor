@@ -1,0 +1,165 @@
+{
+ "source": "exported from saver-bot config/model-routes.json (project relate-onedoor) on 2026-12-10",
+ "pin_rule": "pinned to T2 iff domain == pq_crypto (any project) or (project == relate-onedoor and domain in security_critical|legal_compliance); nothing else is pinned",
+ "tiers": {
+  "T0": {
+   "provider": "local Ollama or plain script",
+   "price_vs_T1": 0.0
+  },
+  "T1": {
+   "provider": "standard API model",
+   "price_vs_T1": 1.0
+  },
+  "T2": {
+   "provider": "most capable API model",
+   "price_vs_T1": 4.0,
+   "note": "assumed 2-8x T1, mid 4"
+  }
+ },
+ "routes": [
+  {
+   "task_type": "pqc_primitives",
+   "domain": "pq_crypto",
+   "tier": "T2",
+   "executor": "llm",
+   "min_tier": "T2",
+   "pinned": 1,
+   "reason": "ML-KEM-768/ML-DSA-65 + X25519/Ed25519 hybrid code: post-quantum crypto is pinned to T2."
+  },
+  {
+   "task_type": "transit_channel",
+   "domain": "pq_crypto",
+   "tier": "T2",
+   "executor": "llm",
+   "min_tier": "T2",
+   "pinned": 1,
+   "reason": "Hybrid PQ KEM channel between agents and the OneDoor API: pinned T2."
+  },
+  {
+   "task_type": "audit_chain",
+   "domain": "security_critical",
+   "tier": "T2",
+   "executor": "llm",
+   "min_tier": "T2",
+   "pinned": 1,
+   "reason": "Tamper-evident audit log: security-critical, pinned T2."
+  },
+  {
+   "task_type": "authz_gate",
+   "domain": "security_critical",
+   "tier": "T2",
+   "executor": "llm",
+   "min_tier": "T2",
+   "pinned": 1,
+   "reason": "Access gate: security-critical, pinned T2."
+  },
+  {
+   "task_type": "key_management",
+   "domain": "security_critical",
+   "tier": "T2",
+   "executor": "llm",
+   "min_tier": "T2",
+   "pinned": 1,
+   "reason": "Key handling (keys/ is never read by saver-bot): pinned T2."
+  },
+  {
+   "task_type": "threat_model_security_review",
+   "domain": "security_critical",
+   "tier": "T2",
+   "executor": "llm",
+   "min_tier": "T2",
+   "pinned": 1,
+   "reason": "Security review and threat model: pinned T2."
+  },
+  {
+   "task_type": "compliance_rules",
+   "domain": "legal_compliance",
+   "tier": "T2",
+   "executor": "llm",
+   "min_tier": "T2",
+   "pinned": 1,
+   "reason": "compliance/rules.json + compliance.rs: legal-compliance, pinned T2."
+  },
+  {
+   "task_type": "legal_policy_text",
+   "domain": "legal_compliance",
+   "tier": "T2",
+   "executor": "llm",
+   "min_tier": "T2",
+   "pinned": 1,
+   "reason": "Disclaimers, privacy and terms wording: legal-compliance, pinned T2."
+  },
+  {
+   "task_type": "pinned_module_test_fix",
+   "domain": "security_critical",
+   "tier": "T2",
+   "executor": "llm",
+   "min_tier": "T2",
+   "pinned": 1,
+   "reason": "A failing test inside a pinned module is fixed at T2."
+  },
+  {
+   "task_type": "graph_cypher_pipeline",
+   "domain": "other",
+   "tier": "T1",
+   "executor": "llm",
+   "min_tier": "T0",
+   "pinned": 0,
+   "reason": "Graph model, Cypher and pipeline code: mid model first, top on failure."
+  },
+  {
+   "task_type": "agents_cases_logic",
+   "domain": "other",
+   "tier": "T1",
+   "executor": "llm",
+   "min_tier": "T0",
+   "pinned": 0,
+   "reason": "Non-security business logic: mid first, escalate on failing tests."
+  },
+  {
+   "task_type": "web_ui_edits",
+   "domain": "other",
+   "tier": "T0",
+   "executor": "llm",
+   "min_tier": "T0",
+   "pinned": 0,
+   "reason": "Small HTML/JS edits are viable on the cheapest tier."
+  },
+  {
+   "task_type": "test_run",
+   "domain": "other",
+   "tier": "T0",
+   "executor": "script",
+   "min_tier": "T0",
+   "pinned": 0,
+   "reason": "cargo test needs no model."
+  },
+  {
+   "task_type": "failure_diagnose_fix",
+   "domain": "other",
+   "tier": "T0",
+   "executor": "llm",
+   "min_tier": "T0",
+   "pinned": 0,
+   "reason": "Non-pinned modules: cheapest first, one tier up per failure."
+  },
+  {
+   "task_type": "docs_demo_copy",
+   "domain": "other",
+   "tier": "T1",
+   "executor": "llm",
+   "min_tier": "T0",
+   "pinned": 0,
+   "reason": "Submission and demo copy: mid model."
+  },
+  {
+   "task_type": "dependency_lockfile",
+   "domain": "other",
+   "tier": "T0",
+   "executor": "script",
+   "min_tier": "T0",
+   "pinned": 0,
+   "reason": "Lockfile/dependency bumps are mechanical."
+  }
+ ]
+}

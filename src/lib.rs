@@ -10,4 +10,5 @@ pub mod pipeline;
 pub mod pqc;
 pub mod selfheal;
 pub mod server;
+pub mod tiering;
 pub mod transit;

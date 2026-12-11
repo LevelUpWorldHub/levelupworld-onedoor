@@ -29,15 +29,17 @@ pub struct Ctx {
     /// Test hook: number of transient failures to inject per step.
     pub inject_transient: BTreeMap<String, u32>,
     pub now_ms: i64,
+    pub router: crate::tiering::RouteMap,
+    pub ollama_ok: bool,
 }
 
-pub struct Paths { pub data: String, pub policy: String, pub rules: String, pub graph: String, pub audit: String, pub cases: Option<String>, pub keys_dir: PathBuf }
+pub struct Paths { pub routes: String, pub data: String, pub policy: String, pub rules: String, pub graph: String, pub audit: String, pub cases: Option<String>, pub keys_dir: PathBuf }
 
 impl Paths {
     /// Default layout relative to the repo root.
     pub fn repo(root: &str) -> Self {
         Paths {
-            data: format!("{root}/data/programs.json"), policy: format!("{root}/compliance/policy.json"), rules: format!("{root}/compliance/rules.json"),
+            routes: format!("{root}/config/model-routes.json"), data: format!("{root}/data/programs.json"), policy: format!("{root}/compliance/policy.json"), rules: format!("{root}/compliance/rules.json"),
             graph: format!("{root}/store/onedoor.rl"), audit: format!("{root}/runtime/audit.rl"), cases: Some(format!("{root}/runtime/cases.rl")),
             keys_dir: PathBuf::from(format!("{root}/keys")),
         }
@@ -56,8 +58,21 @@ impl Ctx {
         let gdb = graph::open(&paths.graph).map_err(|e| e.to_string())?;
         let graph = gdb.connect().map_err(|e| e.to_string())?;
         let cases = match &paths.cases { Some(c) => Some(CaseStore::open(c, &ring)?), None => None };
+        let mut inject_transient = BTreeMap::new();
+        // stress-test hook, e.g. ONEDOOR_INJECT_TRANSIENT="link:2,check:5"
+        if let Ok(spec) = std::env::var("ONEDOOR_INJECT_TRANSIENT") {
+            for part in spec.split(',') { if let Some((s, n)) = part.split_once(':') { inject_transient.insert(s.to_string(), n.parse().unwrap_or(0)); } }
+        }
         Ok(Ctx { dataset: Dataset::load(&paths.data)?, policy: Policy::load(&paths.policy)?, rules_path: paths.rules.clone(), keys_dir: paths.keys_dir.clone(),
-            ring, audit, _graph_db: gdb, graph, cases, quarantine: vec![], inject_transient: BTreeMap::new(), now_ms: now_ms() })
+            ring, audit, _graph_db: gdb, graph, cases, quarantine: vec![], inject_transient, now_ms: now_ms(),
+            router: crate::tiering::RouteMap::load(&paths.routes)?, ollama_ok: std::env::var("ONEDOOR_OLLAMA_URL").is_ok() })
+    }
+
+    /// Route a task to a model tier and log the decision as a hashed audit row.
+    pub fn route(&mut self, task: &str, path: &str) -> crate::tiering::Decision {
+        let d = self.router.route(task, self.ollama_ok);
+        self.log(Entry::new("model_route", "router", task, path, json!({"task_type": task}), crate::tiering::as_json(&d), true));
+        d
     }
 
     pub fn log(&mut self, e: Entry) -> String {
@@ -163,6 +178,8 @@ pub struct Report {
     pub full_reruns: u32,
     pub failure: Option<String>,
     pub outputs: BTreeMap<String, J>,
+    /// model-tier routing decisions made during the run
+    pub routes: Vec<crate::tiering::Decision>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -177,7 +194,7 @@ fn is_violation(c: &FailureCode) -> bool {
 /// Run steps with instant self-heal. Fixes other than `Retry` are applied only if the gate
 /// approves the proposal id; otherwise the run stops in `AwaitingApproval` (dry run).
 pub fn run(ctx: &mut Ctx, gate: &Gate, cfg: RunConfig, steps: &[&str]) -> Report {
-    let mut rep = Report { status: Status::Passed, steps_run: vec![], proposals: vec![], applied: vec![], full_reruns: 0, failure: None, outputs: BTreeMap::new() };
+    let mut rep = Report { status: Status::Passed, steps_run: vec![], proposals: vec![], applied: vec![], full_reruns: 0, failure: None, outputs: BTreeMap::new(), routes: vec![] };
     'full: loop {
         for step in steps {
             let mut heals = 0u32;
@@ -185,6 +202,7 @@ pub fn run(ctx: &mut Ctx, gate: &Gate, cfg: RunConfig, steps: &[&str]) -> Report
             loop {
                 attempt += 1;
                 rep.steps_run.push(format!("{step}#{attempt}@{}", rep.full_reruns));
+                if attempt == 1 { let d = ctx.route(crate::tiering::task_for_step(step), &format!("pipeline/{step}")); rep.routes.push(d); }
                 let inputs = json!({"step": step, "attempt": attempt, "run": rep.full_reruns});
                 match ctx.run_step(step) {
                     Ok(out) => {
@@ -196,6 +214,7 @@ pub fn run(ctx: &mut Ctx, gate: &Gate, cfg: RunConfig, steps: &[&str]) -> Report
                         let kind = if is_violation(&f.code) { "violation" } else { "trajectory" };
                         ctx.log(Entry::new(kind, "monitor", step, &format!("pipeline/{step}/{}", f.point), inputs.clone(), serde_json::to_value(&f).unwrap(), false));
                         let prop = diagnose(&f);
+                        let d = ctx.route(crate::tiering::task_for_heal(step), &format!("pipeline/{step}/{}/diagnose", f.point)); rep.routes.push(d);
                         ctx.log(Entry::new("self_heal_proposal", "self_heal", step, &format!("pipeline/{step}/{}", f.point), json!({"failure": f}),
                             json!({"proposal_id": prop.id, "diagnosis": prop.diagnosis, "fix": prop.fix}), true));
                         rep.proposals.push(prop.clone());

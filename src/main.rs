@@ -58,7 +58,8 @@ fn main() {
         "serve" => { let c = ctx(); server::serve(c, &arg(&args, "--addr").unwrap_or_else(|| "127.0.0.1:8787".into())).unwrap(); }
         "audit" => {
             let mut c = ctx();
-            if args.get(1).map(String::as_str) == Some("tail") { print(&json!(c.audit.rows(None, 25).unwrap_or_default())); }
+            if args.get(1).map(String::as_str) == Some("dump") { print(&json!(c.audit.rows(None, 100_000).unwrap_or_default())); }
+            else if args.get(1).map(String::as_str) == Some("tail") { print(&json!(c.audit.rows(None, 25).unwrap_or_default())); }
             else { let r = c.audit.verify_chain().unwrap(); print(&serde_json::to_value(&r).unwrap()); if !r.ok { std::process::exit(1); } }
         }
         "secure-demo" => {
@@ -73,6 +74,7 @@ fn main() {
             let out = sess.open(&r).unwrap();
             println!("HTTP {code}; decrypted status {}; likely programs: {}", out["status"], out["body"]["likely"].as_array().map(|a| a.len()).unwrap_or(0));
         }
+        "inject" => inject(&args),
         "release" => {
             let action = args.get(1).cloned().unwrap_or_default();
             match gate::release(&action, args.iter().any(|a| a == "--execute"), &PathBuf::from(format!("{}/runtime/release-approvals.json", root())), &PathBuf::from(format!("{}/runtime", root()))) {
@@ -84,3 +86,36 @@ fn main() {
     }
 }
 fn base64_len(s: &str) -> usize { s.len() * 3 / 4 }
+
+/// Stress-test hook: plant one deliberate failure in a SCRATCH fixture (refuses without the marker file).
+fn inject(args: &[String]) {
+    let r = root();
+    if !std::path::Path::new(&format!("{r}/.stress-fixture")).exists() { eprintln!("refusing: {r} is not a stress fixture (.stress-fixture missing)"); std::process::exit(2); }
+    let kind = args.get(1).map(String::as_str).unwrap_or("");
+    let dpath = format!("{r}/data/programs.json");
+    let mut d: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&dpath).unwrap()).unwrap();
+    let prog = |d: &mut serde_json::Value, id: &str| -> usize { d["programs"].as_array().unwrap().iter().position(|p| p["id"] == json!(id)).unwrap() };
+    let now = pipeline::now_ms();
+    const CONSENT: &str = "explicit:mhmda+gdpr_art9:stress";
+    match kind {
+        "missing_source" => { let i = prog(&mut d, "wic"); d["programs"][i]["source"] = json!(""); }
+        "bad_threshold" => { let i = prog(&mut d, "snap"); d["programs"][i]["income_pct_fpl"] = json!(9000); }
+        "pii_dataset" => { let i = prog(&mut d, "lifeline"); d["programs"][i]["email"] = json!("caseworker@example.org"); }
+        "dangling_edge" => { d["confers"].as_array_mut().unwrap().push(json!({"from": "snap", "to": "ghost_program", "basis": "stress", "source": "https://example.gov"})); }
+        "plaintext_case" | "missing_consent" | "retention" => {
+            let mut c = ctx();
+            let cs = c.cases.as_mut().unwrap();
+            let rec = match kind {
+                "plaintext_case" => json!({"id": "stressplain", "created_ms": now, "retention_days": 30, "lawful_basis": "consent", "consent": CONSENT, "state": "WA", "annual_income": "41000"}),
+                "missing_consent" => json!({"id": "stressnoconsent", "created_ms": now, "retention_days": 30, "lawful_basis": "consent", "consent": "", "state": "WA"}),
+                _ => json!({"id": "stressold", "created_ms": now - 40 * 86_400_000, "retention_days": 30, "lawful_basis": "consent", "consent": CONSENT, "state": "WA"}),
+            };
+            cs.insert_raw(&rec).unwrap();
+            println!("{}", json!({"injected": kind}));
+            return;
+        }
+        other => { eprintln!("unknown injection {other}"); std::process::exit(2); }
+    }
+    std::fs::write(&dpath, serde_json::to_string_pretty(&d).unwrap()).unwrap();
+    println!("{}", json!({"injected": kind}));
+}

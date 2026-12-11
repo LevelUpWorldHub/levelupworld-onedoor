@@ -5,9 +5,9 @@ use std::path::PathBuf;
 /// A throwaway copy of the repo inputs with fresh stores and keys.
 pub fn fixture() -> (PathBuf, Paths) {
     let root = std::env::temp_dir().join(format!("onedoor-test-{}", hex::encode(onedoor::pqc::random_bytes::<6>())));
-    for d in ["data", "compliance", "store", "runtime", "keys"] { std::fs::create_dir_all(root.join(d)).unwrap(); }
+    for d in ["data", "compliance", "store", "runtime", "keys", "config"] { std::fs::create_dir_all(root.join(d)).unwrap(); }
     let src = env!("CARGO_MANIFEST_DIR");
-    for f in ["data/programs.json", "compliance/policy.json", "compliance/rules.json"] {
+    for f in ["data/programs.json", "compliance/policy.json", "compliance/rules.json", "config/model-routes.json"] {
         std::fs::copy(format!("{src}/{f}"), root.join(f)).unwrap();
     }
     let paths = Paths::repo(root.to_str().unwrap());

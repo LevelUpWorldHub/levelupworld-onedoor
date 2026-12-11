@@ -18,6 +18,9 @@ fn profile_digest(body: &J) -> String { pqc::sha256_hex(body.to_string().as_byte
 pub fn screen(ctx: &mut Ctx, body: &J, channel: &str) -> (u16, J) {
     // Audit rows never hold the household's answers: only a digest and counts (data minimization).
     let digest = profile_digest(body);
+    ctx.route("compliance_rules", &format!("api/{channel}/monitor"));
+    if channel == "pqc" { ctx.route("transit_channel", "api/pqc/transit"); }
+    ctx.route("agents_cases_logic", &format!("api/{channel}/answer"));
     if let Err(f) = compliance::check_api_request(body, &ctx.policy) {
         let prop = diagnose(&f);
         ctx.log(Entry::new("violation", "monitor", "api", &format!("api/{channel}/{}", f.point), json!({"request_digest": digest}), serde_json::to_value(&f).unwrap(), false));
