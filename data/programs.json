@@ -1,0 +1,587 @@
+{
+ "dataset": "OneDoor public-benefits graph, seed v1",
+ "as_of": "2026-12-10",
+ "scope": "United States (48 contiguous states + DC poverty guidelines) with Washington State program names and application channels",
+ "disclaimer": "Screening estimates from published federal rules. The administering agency makes every eligibility decision.",
+ "fpl_2026": {
+  "base": 15960,
+  "per_additional_person": 5680,
+  "source": "https://www.federalregister.gov/documents/2026/01/15/2026-00755/annual-update-of-the-hhs-poverty-guidelines"
+ },
+ "agencies": [
+  {
+   "id": "usda_fns",
+   "name": "USDA Food and Nutrition Service",
+   "level": "federal",
+   "url": "https://www.fns.usda.gov"
+  },
+  {
+   "id": "cms",
+   "name": "Centers for Medicare & Medicaid Services",
+   "level": "federal",
+   "url": "https://www.cms.gov"
+  },
+  {
+   "id": "fcc_usac",
+   "name": "FCC / Universal Service Administrative Co.",
+   "level": "federal",
+   "url": "https://www.fcc.gov/lifeline-consumers"
+  },
+  {
+   "id": "hhs_acf",
+   "name": "HHS Administration for Children and Families",
+   "level": "federal",
+   "url": "https://www.acf.hhs.gov"
+  },
+  {
+   "id": "doe",
+   "name": "U.S. Department of Energy",
+   "level": "federal",
+   "url": "https://www.energy.gov/scep/wap/weatherization-assistance-program"
+  },
+  {
+   "id": "ssa",
+   "name": "Social Security Administration",
+   "level": "federal",
+   "url": "https://www.ssa.gov"
+  },
+  {
+   "id": "samhsa",
+   "name": "SAMHSA",
+   "level": "federal",
+   "url": "https://988lifeline.org"
+  },
+  {
+   "id": "wa_dshs",
+   "name": "Washington DSHS",
+   "level": "state",
+   "state": "WA",
+   "url": "https://www.dshs.wa.gov"
+  },
+  {
+   "id": "wa_hca",
+   "name": "Washington Health Care Authority",
+   "level": "state",
+   "state": "WA",
+   "url": "https://www.hca.wa.gov"
+  },
+  {
+   "id": "wa_doh",
+   "name": "Washington Department of Health",
+   "level": "state",
+   "state": "WA",
+   "url": "https://doh.wa.gov/you-and-your-family/wic"
+  },
+  {
+   "id": "wa_commerce",
+   "name": "Washington Department of Commerce",
+   "level": "state",
+   "state": "WA",
+   "url": "https://www.commerce.wa.gov"
+  },
+  {
+   "id": "united_way",
+   "name": "United Way / 211",
+   "level": "nonprofit",
+   "url": "https://www.211.org"
+  }
+ ],
+ "programs": [
+  {
+   "id": "snap",
+   "name": "SNAP (food assistance)",
+   "wa_name": "Basic Food",
+   "agency": "usda_fns",
+   "wa_agency": "wa_dshs",
+   "need": "food",
+   "income_pct_fpl": 130,
+   "conditions": [],
+   "summary": "Monthly benefits on an EBT card to buy groceries. Federal gross-income test is 130% of poverty; many states use a higher limit.",
+   "source": "https://www.fns.usda.gov/snap/recipient/eligibility",
+   "documents": [
+    "id",
+    "income",
+    "residency",
+    "household"
+   ],
+   "state_option_pct_fpl": 200,
+   "state_option_basis": "Broad-based categorical eligibility: many states, including Washington, raise the gross-income limit (up to 200% of poverty). Confirm with the state agency."
+  },
+  {
+   "id": "medicaid",
+   "name": "Medicaid (adult expansion)",
+   "wa_name": "Apple Health",
+   "agency": "cms",
+   "wa_agency": "wa_hca",
+   "need": "health",
+   "income_pct_fpl": 138,
+   "conditions": [],
+   "summary": "Free health coverage. Expansion states such as Washington cover adults up to 138% of poverty; children and pregnant people qualify at higher incomes.",
+   "source": "https://www.healthcare.gov/medicaid-chip/getting-medicaid-chip/",
+   "documents": [
+    "id",
+    "income",
+    "residency"
+   ]
+  },
+  {
+   "id": "wic",
+   "name": "WIC",
+   "wa_name": "Washington WIC",
+   "agency": "usda_fns",
+   "wa_agency": "wa_doh",
+   "need": "food",
+   "income_pct_fpl": 185,
+   "conditions": [
+    "pregnant_or_child_under_5"
+   ],
+   "summary": "Healthy food, nutrition help and breastfeeding support for pregnant and postpartum people, infants and children under 5.",
+   "source": "https://www.fns.usda.gov/wic/wic-eligibility-requirements",
+   "documents": [
+    "id",
+    "income",
+    "residency",
+    "pregnancy_or_child"
+   ]
+  },
+  {
+   "id": "school_meals",
+   "name": "Free school meals (NSLP)",
+   "agency": "usda_fns",
+   "wa_agency": "wa_dshs",
+   "need": "food",
+   "income_pct_fpl": 130,
+   "conditions": [
+    "school_age_child"
+   ],
+   "summary": "Free school breakfast and lunch at or below 130% of poverty; reduced price up to 185%.",
+   "source": "https://www.fns.usda.gov/nslp",
+   "documents": [
+    "income",
+    "household"
+   ]
+  },
+  {
+   "id": "sun_bucks",
+   "name": "SUN Bucks (Summer EBT)",
+   "agency": "usda_fns",
+   "wa_agency": "wa_dshs",
+   "need": "food",
+   "income_pct_fpl": 185,
+   "conditions": [
+    "school_age_child"
+   ],
+   "summary": "$120 per school-age child for groceries over the summer, in participating states including Washington.",
+   "source": "https://www.fns.usda.gov/summer/sunbucks",
+   "documents": [
+    "household"
+   ]
+  },
+  {
+   "id": "lifeline",
+   "name": "Lifeline (phone/internet discount)",
+   "agency": "fcc_usac",
+   "need": "connectivity",
+   "income_pct_fpl": 135,
+   "conditions": [],
+   "summary": "Monthly discount on phone or internet service at or below 135% of poverty, or through SNAP, Medicaid, SSI, Federal Public Housing Assistance or Veterans Pension.",
+   "source": "https://www.fcc.gov/lifeline-consumers",
+   "documents": [
+    "id",
+    "income_or_program_proof"
+   ]
+  },
+  {
+   "id": "liheap",
+   "name": "LIHEAP (energy bill help)",
+   "wa_name": "Washington Energy Assistance (LIHEAP)",
+   "agency": "hhs_acf",
+   "wa_agency": "wa_commerce",
+   "need": "housing_energy",
+   "income_pct_fpl": 150,
+   "conditions": [],
+   "summary": "Help paying heating and cooling bills. Federal maximum is the greater of 150% of poverty or 60% of state median income; households on SNAP, SSI or TANF can be eligible automatically.",
+   "source": "https://www.acf.hhs.gov/ocs/programs/liheap",
+   "documents": [
+    "id",
+    "income",
+    "utility_bill"
+   ]
+  },
+  {
+   "id": "wap",
+   "name": "Weatherization Assistance Program",
+   "agency": "doe",
+   "wa_agency": "wa_commerce",
+   "need": "housing_energy",
+   "income_pct_fpl": 200,
+   "conditions": [],
+   "summary": "Free home energy upgrades (insulation, sealing, heating repairs) for households at or below 200% of poverty; SSI and TANF households qualify automatically.",
+   "source": "https://www.energy.gov/scep/wap/weatherization-assistance-program",
+   "documents": [
+    "id",
+    "income",
+    "residency"
+   ]
+  },
+  {
+   "id": "head_start",
+   "name": "Head Start / Early Head Start",
+   "agency": "hhs_acf",
+   "need": "childcare_education",
+   "income_pct_fpl": 100,
+   "conditions": [
+    "child_under_5"
+   ],
+   "summary": "Free early learning, health and family services for children from birth to 5 at or below 100% of poverty; families on TANF or SSI, and children who are homeless or in foster care, qualify regardless of income.",
+   "source": "https://headstart.gov/eligibility-ersea/article/poverty-guidelines-determining-eligibility-participation-head-start-programs",
+   "documents": [
+    "income",
+    "child_birth_record"
+   ]
+  },
+  {
+   "id": "tanf",
+   "name": "TANF (cash assistance)",
+   "wa_name": "WorkFirst / TANF",
+   "agency": "hhs_acf",
+   "wa_agency": "wa_dshs",
+   "need": "cash",
+   "income_pct_fpl": null,
+   "conditions": [
+    "has_children"
+   ],
+   "summary": "Monthly cash help and job support for families with children with very low income. Each state sets its limits.",
+   "source": "https://www.acf.hhs.gov/ofa/programs/tanf",
+   "documents": [
+    "id",
+    "income",
+    "residency",
+    "household"
+   ]
+  },
+  {
+   "id": "ssi",
+   "name": "SSI",
+   "agency": "ssa",
+   "need": "cash",
+   "income_pct_fpl": null,
+   "conditions": [
+    "age_65_or_disabled"
+   ],
+   "summary": "Monthly payments for people 65 or older, blind or disabled, with limited income and resources.",
+   "source": "https://www.ssa.gov/ssi",
+   "documents": [
+    "id",
+    "income",
+    "resources",
+    "disability_records"
+   ]
+  },
+  {
+   "id": "msp",
+   "name": "Medicare Savings Programs",
+   "agency": "cms",
+   "wa_agency": "wa_hca",
+   "need": "health",
+   "income_pct_fpl": 100,
+   "conditions": [
+    "age_65_or_disabled"
+   ],
+   "summary": "State help paying Medicare premiums and cost sharing. The QMB level is about 100% of poverty, with resource limits; other levels go higher.",
+   "source": "https://www.medicare.gov/basics/costs/help/medicare-savings-programs",
+   "documents": [
+    "id",
+    "income",
+    "resources",
+    "medicare_card"
+   ]
+  },
+  {
+   "id": "line_211",
+   "name": "211 community help line",
+   "agency": "united_way",
+   "need": "navigation",
+   "income_pct_fpl": null,
+   "conditions": [],
+   "universal": true,
+   "summary": "Free, confidential help finding local food, housing, utility and health resources, by phone (2-1-1), text or web.",
+   "source": "https://www.211.org",
+   "documents": []
+  },
+  {
+   "id": "line_988",
+   "name": "988 Suicide & Crisis Lifeline",
+   "agency": "samhsa",
+   "need": "health",
+   "income_pct_fpl": null,
+   "conditions": [],
+   "universal": true,
+   "summary": "Free 24/7 mental-health crisis support: call or text 988.",
+   "source": "https://988lifeline.org",
+   "documents": []
+  }
+ ],
+ "confers": [
+  {
+   "from": "snap",
+   "to": "lifeline",
+   "basis": "SNAP participation qualifies for Lifeline",
+   "source": "https://www.fcc.gov/lifeline-consumers"
+  },
+  {
+   "from": "medicaid",
+   "to": "lifeline",
+   "basis": "Medicaid participation qualifies for Lifeline",
+   "source": "https://www.fcc.gov/lifeline-consumers"
+  },
+  {
+   "from": "ssi",
+   "to": "lifeline",
+   "basis": "SSI participation qualifies for Lifeline",
+   "source": "https://www.fcc.gov/lifeline-consumers"
+  },
+  {
+   "from": "snap",
+   "to": "wic",
+   "basis": "Adjunctive income eligibility: SNAP participants meet the WIC income test",
+   "source": "https://www.fns.usda.gov/wic/wic-eligibility-requirements"
+  },
+  {
+   "from": "medicaid",
+   "to": "wic",
+   "basis": "Adjunctive income eligibility: Medicaid participants meet the WIC income test",
+   "source": "https://www.fns.usda.gov/wic/wic-eligibility-requirements"
+  },
+  {
+   "from": "tanf",
+   "to": "wic",
+   "basis": "Adjunctive income eligibility: TANF participants meet the WIC income test",
+   "source": "https://www.fns.usda.gov/wic/wic-eligibility-requirements"
+  },
+  {
+   "from": "snap",
+   "to": "school_meals",
+   "basis": "Direct certification: children in SNAP households get free meals without an application",
+   "source": "https://www.fns.usda.gov/nslp"
+  },
+  {
+   "from": "tanf",
+   "to": "school_meals",
+   "basis": "Direct certification: children in TANF households get free meals",
+   "source": "https://www.fns.usda.gov/nslp"
+  },
+  {
+   "from": "school_meals",
+   "to": "sun_bucks",
+   "basis": "Children certified for free or reduced-price meals are enrolled in SUN Bucks",
+   "source": "https://www.fns.usda.gov/summer/sunbucks"
+  },
+  {
+   "from": "snap",
+   "to": "sun_bucks",
+   "basis": "Children in SNAP households are streamlined into SUN Bucks",
+   "source": "https://www.fns.usda.gov/summer/sunbucks"
+  },
+  {
+   "from": "snap",
+   "to": "liheap",
+   "basis": "States may treat SNAP households as categorically eligible for LIHEAP",
+   "source": "https://www.acf.hhs.gov/ocs/programs/liheap"
+  },
+  {
+   "from": "ssi",
+   "to": "liheap",
+   "basis": "SSI households may be categorically eligible for LIHEAP",
+   "source": "https://www.acf.hhs.gov/ocs/programs/liheap"
+  },
+  {
+   "from": "tanf",
+   "to": "liheap",
+   "basis": "TANF households may be categorically eligible for LIHEAP",
+   "source": "https://www.acf.hhs.gov/ocs/programs/liheap"
+  },
+  {
+   "from": "ssi",
+   "to": "wap",
+   "basis": "SSI households are automatically eligible for weatherization",
+   "source": "https://www.energy.gov/scep/wap/weatherization-assistance-program"
+  },
+  {
+   "from": "tanf",
+   "to": "wap",
+   "basis": "TANF households are automatically eligible for weatherization",
+   "source": "https://www.energy.gov/scep/wap/weatherization-assistance-program"
+  },
+  {
+   "from": "liheap",
+   "to": "wap",
+   "basis": "States may enroll LIHEAP-eligible households in weatherization",
+   "source": "https://www.energy.gov/scep/wap/weatherization-assistance-program"
+  },
+  {
+   "from": "tanf",
+   "to": "head_start",
+   "basis": "Families receiving TANF are categorically eligible for Head Start",
+   "source": "https://headstart.gov/eligibility-ersea/article/poverty-guidelines-determining-eligibility-participation-head-start-programs"
+  },
+  {
+   "from": "ssi",
+   "to": "head_start",
+   "basis": "Families receiving SSI are categorically eligible for Head Start",
+   "source": "https://headstart.gov/eligibility-ersea/article/poverty-guidelines-determining-eligibility-participation-head-start-programs"
+  },
+  {
+   "from": "ssi",
+   "to": "medicaid",
+   "basis": "In most states, including Washington, SSI recipients get Medicaid",
+   "source": "https://www.ssa.gov/ssi"
+  }
+ ],
+ "documents": [
+  {
+   "id": "id",
+   "name": "Photo ID or other proof of identity"
+  },
+  {
+   "id": "income",
+   "name": "Proof of income (pay stubs, award letters)"
+  },
+  {
+   "id": "residency",
+   "name": "Proof of address"
+  },
+  {
+   "id": "household",
+   "name": "List of people in the household"
+  },
+  {
+   "id": "pregnancy_or_child",
+   "name": "Proof of pregnancy or child's birth record"
+  },
+  {
+   "id": "child_birth_record",
+   "name": "Child's birth certificate or record"
+  },
+  {
+   "id": "income_or_program_proof",
+   "name": "Proof of income or of a qualifying program (e.g. SNAP/Medicaid letter)"
+  },
+  {
+   "id": "utility_bill",
+   "name": "Recent utility bill"
+  },
+  {
+   "id": "resources",
+   "name": "Bank statements / proof of resources"
+  },
+  {
+   "id": "disability_records",
+   "name": "Medical or disability records"
+  },
+  {
+   "id": "medicare_card",
+   "name": "Medicare card"
+  }
+ ],
+ "channels": [
+  {
+   "id": "wa_connection",
+   "name": "Washington Connection",
+   "url": "https://www.washingtonconnection.org",
+   "state": "WA",
+   "accepts": [
+    "snap",
+    "tanf",
+    "medicaid",
+    "msp"
+   ],
+   "source": "https://www.washingtonconnection.org"
+  },
+  {
+   "id": "wa_healthplanfinder",
+   "name": "Washington Healthplanfinder",
+   "url": "https://www.wahealthplanfinder.org",
+   "state": "WA",
+   "accepts": [
+    "medicaid"
+   ],
+   "source": "https://www.wahealthplanfinder.org"
+  },
+  {
+   "id": "wa_wic_clinic",
+   "name": "Washington WIC clinics",
+   "url": "https://doh.wa.gov/you-and-your-family/wic",
+   "state": "WA",
+   "accepts": [
+    "wic"
+   ],
+   "source": "https://doh.wa.gov/you-and-your-family/wic"
+  },
+  {
+   "id": "lifeline_national_verifier",
+   "name": "Lifeline National Verifier",
+   "url": "https://www.lifelinesupport.org",
+   "accepts": [
+    "lifeline"
+   ],
+   "source": "https://www.fcc.gov/lifeline-consumers"
+  },
+  {
+   "id": "ssa_office",
+   "name": "Social Security (online, phone 1-800-772-1213, or local office)",
+   "url": "https://www.ssa.gov/ssi",
+   "accepts": [
+    "ssi"
+   ],
+   "source": "https://www.ssa.gov/ssi"
+  },
+  {
+   "id": "wa_energy_local",
+   "name": "Local energy assistance agency (via WA Commerce)",
+   "url": "https://www.commerce.wa.gov",
+   "state": "WA",
+   "accepts": [
+    "liheap",
+    "wap"
+   ],
+   "source": "https://www.commerce.wa.gov"
+  },
+  {
+   "id": "school_district",
+   "name": "Your school district meal office",
+   "url": "https://www.fns.usda.gov/nslp",
+   "accepts": [
+    "school_meals"
+   ],
+   "source": "https://www.fns.usda.gov/nslp"
+  },
+  {
+   "id": "head_start_locator",
+   "name": "Head Start Center Locator",
+   "url": "https://headstart.gov/center-locator",
+   "accepts": [
+    "head_start"
+   ],
+   "source": "https://headstart.gov"
+  },
+  {
+   "id": "dial_211",
+   "name": "Dial or text 2-1-1",
+   "url": "https://www.211.org",
+   "accepts": [
+    "line_211"
+   ],
+   "source": "https://www.211.org"
+  },
+  {
+   "id": "dial_988",
+   "name": "Call or text 988",
+   "url": "https://988lifeline.org",
+   "accepts": [
+    "line_988"
+   ],
+   "source": "https://988lifeline.org"
+  }
+ ]
+}

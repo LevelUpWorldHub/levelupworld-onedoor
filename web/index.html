@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneDoor: one application, many doors</title>
+<style>
+  :root { --ink:#14213d; --muted:#4a5568; --accent:#0b6e4f; --bg:#f7f7f2; --card:#fff; --line:#d5d8dc; --warn:#8a4b00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:20px 24px; background:var(--ink); color:#fff; }
+  header h1 { margin:0; font-size:1.6rem; } header p { margin:4px 0 0; color:#dfe6ee; }
+  main { display:grid; grid-template-columns: 340px 1fr; gap:20px; padding:20px 24px; max-width:1300px; margin:auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  form, section.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  label { display:block; font-weight:600; margin-top:10px; }
+  input[type=number], select { width:100%; padding:8px; font-size:1rem; border:1px solid #8a94a6; border-radius:6px; }
+  fieldset { border:1px solid var(--line); border-radius:8px; margin-top:12px; } legend { font-weight:600; }
+  .chk { display:flex; gap:8px; align-items:center; font-weight:400; margin:4px 0; }
+  button { margin-top:14px; width:100%; padding:10px; font-size:1rem; font-weight:700; color:#fff; background:var(--accent); border:0; border-radius:6px; cursor:pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid #f4a259; outline-offset:2px; }
+  h2 { margin:0 0 8px; font-size:1.2rem; } h3 { margin:14px 0 6px; font-size:1.05rem; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:12px; font-size:.8rem; font-weight:700; border:1px solid; }
+  .likely { color:#0b6e4f; } .possible { color:var(--warn); } .unlocked { color:#5b2a86; }
+  ul.cards { list-style:none; padding:0; margin:0; } ul.cards li { border-top:1px solid var(--line); padding:8px 0; }
+  .muted { color:var(--muted); font-size:.92rem; } a { color:#0a4f9e; }
+  .door { font-size:1.15rem; background:#e8f4ee; border:2px solid var(--accent); border-radius:10px; padding:12px; margin-bottom:12px; }
+  svg { width:100%; height:auto; background:#fbfbf8; border:1px solid var(--line); border-radius:8px; }
+  .row { display:grid; grid-template-columns: 3fr 2fr; gap:16px; } @media (max-width: 1100px) { .row { grid-template-columns: 1fr; } }
+  code { background:#eef0f3; padding:0 4px; border-radius:4px; }
+  .sr { position:absolute; left:-9999px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>OneDoor</h1>
+  <p>Find the one application that opens the most doors. A benefits graph on Relate, the embedded graph database.</p>
+</header>
+<main>
+  <form id="f" aria-describedby="privacy">
+    <h2>Your household</h2>
+    <label for="size">People in household</label>
+    <input id="size" type="number" min="1" max="20" value="4" required>
+    <label for="income">Yearly household income before taxes (USD)</label>
+    <input id="income" type="number" min="0" step="100" value="60000" required>
+    <label for="state">State</label>
+    <select id="state"><option value="WA" selected>Washington</option><option value="">Other state (federal rules only)</option></select>
+    <fieldset><legend>Anyone in the household who is…</legend>
+      <label class="chk"><input type="checkbox" value="pregnant"> pregnant</label>
+      <label class="chk"><input type="checkbox" value="child_under_5" checked> a child under 5</label>
+      <label class="chk"><input type="checkbox" value="school_age_child" checked> a school-age child</label>
+      <label class="chk"><input type="checkbox" value="age_65_plus"> 65 or older</label>
+      <label class="chk"><input type="checkbox" value="disability"> living with a disability</label>
+    </fieldset>
+    <button type="submit">Show my doors</button>
+    <p id="privacy" class="muted">No name, address or ID is asked. Nothing is stored. Screening estimate only: the agency decides.</p>
+  </form>
+  <div>
+    <section class="card" aria-live="polite" id="out"><h2>Results</h2><p class="muted">Fill in the form to see which programs you may qualify for, and which single application unlocks the most others.</p></section>
+    <div class="row" style="margin-top:16px">
+      <section class="card"><h2>The connections</h2><p class="muted">Each arrow means "being enrolled in A qualifies you for B" (categorical or adjunctive eligibility), with its official source.</p><div id="graph"></div></section>
+      <section class="card"><h2>Trust panel</h2><div id="trust" class="muted">Loading…</div></section>
+    </div>
+  </div>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const NAMES = {};
+function list(items, cls, label) {
+  if (!items.length) return "";
+  return `<h3><span class="pill ${cls}">${label}</span> ${items.length}</h3><ul class="cards">` + items.map(c =>
+    `<li><strong>${esc(c.name)}</strong><br><span>${esc(c.reason)}</span><br><span class="muted">${esc(c.summary)} <a href="${esc(c.source)}" target="_blank" rel="noopener">source</a></span></li>`).join("") + "</ul>";
+}
+async function screen(ev) {
+  ev && ev.preventDefault();
+  const flags = [...document.querySelectorAll("fieldset input:checked")].map(i => i.value);
+  const body = { household_size: +$("#size").value, annual_income: +$("#income").value, state: $("#state").value || null, flags };
+  const r = await fetch("/api/screen", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok) { $("#out").innerHTML = `<h2>Results</h2><p role="alert">${esc(d.error)}</p>`; return; }
+  const door = d.first_door && d.first_door[0];
+  const doorHtml = door && door.opens > 0 ? `<div class="door">Your first door: <strong>${esc(door.name)}</strong>. Getting it also qualifies you for <strong>${door.opens}</strong> more: ${door.programs.map(p => esc(NAMES[p] || p)).join(", ")}.</div>` : "";
+  const ch = (d.channels || []).slice(0, 4).map(c => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)}</a>: ${c.programs.map(p => esc(NAMES[p] || p)).join(", ")}</li>`).join("");
+  const docs = (d.documents || []).slice(0, 5).map(x => `<li>${esc(x.document)} <span class="muted">(used by ${x.n})</span></li>`).join("");
+  $("#out").innerHTML = `<h2>Results</h2><p>Income is <strong>${d.fpl_percent}%</strong> of the 2026 federal poverty guideline ($${d.poverty_guideline.toLocaleString()} for this household).</p>` + doorHtml +
+    list(d.likely, "likely", "Likely") + list(d.unlocked, "unlocked", "Unlocked by another program") + list(d.possible, "possible", "Worth checking") +
+    (ch ? `<h3>Where to apply (fewest applications first)</h3><ul>${ch}</ul>` : "") + (docs ? `<h3>Gather once, reuse everywhere</h3><ul>${docs}</ul>` : "") +
+    `<p class="muted">Checker agent: ${d.checker.pass ? "every claim re-verified against the graph ✔" : "issues: " + esc(d.checker.issues.join("; "))}. Always free: ${(d.always_available||[]).map(c => esc(c.name)).join(", ")}.</p><p class="muted">${esc(d.disclaimer)}</p>`;
+  highlight(d);
+}
+let G = null;
+function drawGraph(g, hot = new Set(), hotEdges = new Set()) {
+  const nodes = g.nodes, W = 520, H = 420, cx = W/2, cy = H/2, R = 165;
+  const pos = {}; nodes.forEach((n, i) => { const a = 2*Math.PI*i/nodes.length - Math.PI/2; pos[n.id] = [cx + R*Math.cos(a), cy + R*Math.sin(a)]; NAMES[n.id] = n.name; });
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph of programs and the CONFERS relationships between them"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="arh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b2a86"/></marker></defs>`;
+  for (const e of g.edges) { const [x1,y1] = pos[e.from], [x2,y2] = pos[e.to]; const k = e.from+">"+e.to, h = hotEdges.has(k);
+    const dx = x2-x1, dy = y2-y1, L = Math.hypot(dx,dy), ox = dx/L*18, oy = dy/L*18;
+    s += `<line x1="${x1+ox}" y1="${y1+oy}" x2="${x2-ox}" y2="${y2-oy}" stroke="${h ? "#5b2a86" : "#b8bec7"}" stroke-width="${h ? 3 : 1.2}" marker-end="url(#${h ? "arh" : "ar"})"><title>${esc(e.basis)}</title></line>`; }
+  for (const n of nodes) { const [x,y] = pos[n.id], h = hot.has(n.id);
+    s += `<g><circle cx="${x}" cy="${y}" r="16" fill="${h ? "#0b6e4f" : "#fff"}" stroke="#14213d" stroke-width="1.5"/><text x="${x}" y="${y + (y < cy ? -22 : 30)}" text-anchor="middle" font-size="12" fill="#14213d">${esc(n.id)}</text></g>`; }
+  $("#graph").innerHTML = s + "</svg>";
+}
+function highlight(d) {
+  const hot = new Set([...d.likely, ...d.unlocked, ...d.possible].map(c => c.id)); const he = new Set();
+  for (const u of d.unlocked) for (let i = 0; i + 1 < u.path.length; i++) he.add(u.path[i] + ">" + u.path[i+1]);
+  drawGraph(G, hot, he);
+}
+async function init() {
+  G = await (await fetch("/api/graph")).json(); drawGraph(G);
+  const a = await (await fetch("/api/audit")).json();
+  const lc = Object.fromEntries(G.label_counts.map(x => [x.label, x.n])); const rc = G.rel_counts.reduce((s, x) => s + x.n, 0);
+  $("#trust").innerHTML = `<p>Graph store: <code>store/onedoor.rl</code> (${Object.values(lc).reduce((s,x)=>s+x,0)} nodes, ${rc} relationships).</p>
+   <p>Audit ledger: ${a.chain.rows} signed rows, chain ${a.chain.ok ? "verified ✔ (ML-DSA-65 + Ed25519)" : "BROKEN ✖"}.</p>
+   <p>Saved data, when you opt in, is AES-256-GCM encrypted under a key wrapped with ML-KEM-768 + X25519. This page talks plain HTTP on your own machine; the <code>/api/secure/*</code> endpoints carry the hybrid post-quantum channel.</p>
+   <p><a href="/api/compliance" target="_blank">Compliance rules map</a> · <a href="/api/audit" target="_blank">Audit rows</a></p>`;
+  screen();
+}
+$("#f").addEventListener("submit", screen);
+init();
+</script>
+</body>
+</html>

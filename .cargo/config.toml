@@ -1,0 +1,3 @@
+[build]
+# Keep build artifacts off /workspace (see README: target lives in /tmp).
+target-dir = "/tmp/relate-build/target"

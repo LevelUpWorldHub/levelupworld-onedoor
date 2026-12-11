@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "onedoor-graph": {
+      "command": "relate",
+      "args": ["serve", "--mcp", "stdio", "--database", "./store/onedoor.rl", "--read-only"]
+    }
+  }
+}

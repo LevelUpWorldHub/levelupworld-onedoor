@@ -1,0 +1,14 @@
+name: ci
+# Event-driven only (push / pull request). No schedules.
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --locked
+        env: { CARGO_TARGET_DIR: target }
+      - name: Monitor (startup + dataset + cases compliance gate)
+        run: cargo run --locked -q -- monitor --ci
+        env: { CARGO_TARGET_DIR: target }

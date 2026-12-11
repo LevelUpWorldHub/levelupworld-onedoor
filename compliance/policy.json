@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "note": "Engineering policy enforced by the Monitor agent. Not legal advice.",
+  "sensitive_fields": [
+    "household_size",
+    "annual_income",
+    "flags"
+  ],
+  "consumer_health_flags": [
+    "pregnant",
+    "disability"
+  ],
+  "case_allowed_fields": [
+    "id",
+    "created_ms",
+    "retention_days",
+    "lawful_basis",
+    "consent",
+    "state",
+    "household_size",
+    "annual_income",
+    "flags",
+    "results"
+  ],
+  "api_allowed_fields": [
+    "household_size",
+    "annual_income",
+    "state",
+    "flags",
+    "save_case",
+    "consent"
+  ],
+  "forbidden_pii": [
+    "name",
+    "full_name",
+    "email",
+    "phone",
+    "ssn",
+    "social_security_number",
+    "address",
+    "street",
+    "dob",
+    "date_of_birth",
+    "ip",
+    "ip_address",
+    "precise_location",
+    "lat",
+    "lon"
+  ],
+  "max_retention_days": 30,
+  "lawful_bases": [
+    "consent"
+  ],
+  "consent_required_terms": [
+    "mhmda",
+    "gdpr_art9"
+  ],
+  "dataset_forbidden_fields": [
+    "full_name",
+    "email",
+    "phone",
+    "ssn",
+    "social_security_number",
+    "dob",
+    "date_of_birth",
+    "ip_address",
+    "case_notes"
+  ]
+}
