@@ -31,6 +31,11 @@ pub struct Ctx {
     pub now_ms: i64,
     pub router: crate::tiering::RouteMap,
     pub ollama_ok: bool,
+    /// Program ids in the FULL source dataset as loaded (before any quarantine), used to classify dropped links.
+    pub full_program_ids: std::collections::BTreeSet<String>,
+    /// Optional file that persists transient-injection counters across processes (stress harness).
+    pub inject_file: Option<PathBuf>,
+    pending_drops: Vec<(String, String)>,
 }
 
 pub struct Paths { pub routes: String, pub data: String, pub policy: String, pub rules: String, pub graph: String, pub audit: String, pub cases: Option<String>, pub keys_dir: PathBuf }
@@ -63,9 +68,24 @@ impl Ctx {
         if let Ok(spec) = std::env::var("ONEDOOR_INJECT_TRANSIENT") {
             for part in spec.split(',') { if let Some((s, n)) = part.split_once(':') { inject_transient.insert(s.to_string(), n.parse().unwrap_or(0)); } }
         }
-        Ok(Ctx { dataset: Dataset::load(&paths.data)?, policy: Policy::load(&paths.policy)?, rules_path: paths.rules.clone(), keys_dir: paths.keys_dir.clone(),
+        let dataset = Dataset::load(&paths.data)?;
+        let full_program_ids = dataset.programs.iter().map(|p| p.id.clone()).collect();
+        let mut ctx = Ctx { dataset, full_program_ids, inject_file: None, pending_drops: vec![], policy: Policy::load(&paths.policy)?, rules_path: paths.rules.clone(), keys_dir: paths.keys_dir.clone(),
             ring, audit, _graph_db: gdb, graph, cases, quarantine: vec![], inject_transient, now_ms: now_ms(),
-            router: crate::tiering::RouteMap::load(&paths.routes)?, ollama_ok: std::env::var("ONEDOOR_OLLAMA_URL").is_ok() })
+            router: crate::tiering::RouteMap::load(&paths.routes)?, ollama_ok: std::env::var("ONEDOOR_OLLAMA_URL").is_ok() };
+        if let Ok(f) = std::env::var("ONEDOOR_INJECT_TRANSIENT_FILE") { ctx.load_inject_file(PathBuf::from(f))?; }
+        Ok(ctx)
+    }
+
+    /// Stress hook: transient-injection counters persisted in a file, so a count is consumed only by the
+    /// process whose run actually reaches that step (not by an earlier run that stopped before it).
+    pub fn load_inject_file(&mut self, f: PathBuf) -> Result<(), String> {
+        if let Ok(s) = std::fs::read_to_string(&f) {
+            let m: BTreeMap<String, u32> = serde_json::from_str(&s).map_err(|e| format!("inject file: {e}"))?;
+            for (k, v) in m { self.inject_transient.insert(k, v); }
+        }
+        self.inject_file = Some(f);
+        Ok(())
     }
 
     /// Route a task to a model tier and log the decision as a hashed audit row.
@@ -75,13 +95,28 @@ impl Ctx {
         d
     }
 
+    /// Audit row for one link dropped by a quarantine. A link whose far end is missing from the full dataset is
+    /// also a DanglingEdge violation in its own right, logged at its exact point.
+    fn log_edge_drop(&mut self, quarantined: &str, point: &str, other: &str, other_exists: bool) {
+        self.log(Entry::new("quarantine_edge_drop", "self_heal", "quarantine", &format!("quarantine/{quarantined}/{point}"),
+            json!({"quarantined": quarantined, "link": point}), json!({"other_end": other, "other_end_exists": other_exists, "dangling": !other_exists}), true));
+        if !other_exists {
+            let f = StepFailure::new("link", point, FailureCode::DanglingEdge, format!("program '{other}' does not exist (found while quarantining {quarantined}; link dropped)"));
+            self.log(Entry::new("violation", "monitor", "link", &format!("pipeline/link/{point}"), json!({"via": "quarantine", "quarantined": quarantined}), serde_json::to_value(&f).unwrap(), false));
+        }
+    }
+
     pub fn log(&mut self, e: Entry) -> String {
         match self.audit.record(&self.ring, &e) { Ok(r) => r.hash, Err(err) => format!("audit-write-failed: {err}") }
     }
 
     pub fn run_step(&mut self, step: &str) -> Result<J, StepFailure> {
         if let Some(n) = self.inject_transient.get_mut(step) {
-            if *n > 0 { *n -= 1; return Err(StepFailure::new(step, &format!("store:{step}"), FailureCode::Transient, "injected transient failure (test hook)")); }
+            if *n > 0 {
+                *n -= 1;
+                if let Some(f) = &self.inject_file { let _ = std::fs::write(f, serde_json::to_string(&self.inject_transient).unwrap_or_default()); }
+                return Err(StepFailure::new(step, &format!("store:{step}"), FailureCode::Transient, "injected transient failure (test hook)"));
+            }
         }
         match step {
             "startup" => {
@@ -128,11 +163,25 @@ impl Ctx {
             Fix::QuarantineRecord { kind, id } if kind == "program" => {
                 let Some(pos) = self.dataset.programs.iter().position(|p| &p.id == id) else { return Err(format!("program {id} not found")) };
                 let pr = self.dataset.programs.remove(pos);
-                let before = self.dataset.confers.len();
-                self.dataset.confers.retain(|c| &c.from != id && &c.to != id);
-                for ch in &mut self.dataset.channels { ch.accepts.retain(|a| a != id); }
+                // Classify every link the quarantine drops against the FULL dataset BEFORE dropping it, so a
+                // dangling link that happens to touch the quarantined node is still reported, never silently erased.
+                let (dropped, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.dataset.confers).into_iter().partition(|c| &c.from == id || &c.to == id);
+                self.dataset.confers = kept;
+                let mut dangling = 0;
+                for c in &dropped {
+                    let other = if &c.from == id { &c.to } else { &c.from };
+                    let other_exists = self.full_program_ids.contains(other);
+                    self.log_edge_drop(id, &format!("confers:{}->{}", c.from, c.to), other, other_exists);
+                    if !other_exists { dangling += 1; }
+                }
+                let mut accepts = 0;
+                for ch in &mut self.dataset.channels {
+                    let b = ch.accepts.len(); ch.accepts.retain(|a| a != id); accepts += b - ch.accepts.len();
+                    if b != ch.accepts.len() { let point = format!("accepts:{}->{id}", ch.id); let cid = ch.id.clone(); self.pending_drops.push((point, cid)); }
+                }
+                for (point, cid) in std::mem::take(&mut self.pending_drops) { self.log_edge_drop(id, &point, &cid, true); }
                 self.quarantine.push(serde_json::to_value(&pr).unwrap());
-                Ok(format!("quarantined program:{id} and {} relationship(s) that referenced it", before - self.dataset.confers.len()))
+                Ok(format!("quarantined program:{id}; dropped {} CONFERS link(s) ({dangling} dangling, each logged as a violation) and {accepts} ACCEPTS link(s), every drop audited", dropped.len()))
             }
             Fix::QuarantineRecord { kind, id } if kind == "confers" => {
                 let (from, to) = id.split_once("->").ok_or("bad edge id")?;

@@ -28,10 +28,11 @@ import relate  # noqa: E402  (relate-db, the Python client of the same engine)
 
 PRICE = {"T0": 0.0, "T1": 1.0, "T2": 4.0}
 # (kind, expected step, expected point, expected fix) ; transient kinds go through env
+# bad_threshold + dangling_edge both hit program snap: the same-node collision that exposed the 2026-12-10 blind spot
 CYCLES = {
-    1: ["missing_source", "dangling_edge", "plaintext_case", "transient:link:2"],
-    2: ["bad_threshold", "missing_consent", "retention", "dangling_edge", "transient:ingest:1"],
-    3: ["pii_dataset", "missing_source", "plaintext_case", "overcap:check:5"],
+    1: ["missing_source", "dangling_edge", "plaintext_case", "transient:ingest:1", "transient:link:2"],
+    2: ["bad_threshold", "dangling_edge", "missing_consent", "retention", "transient:ingest:1"],
+    3: ["bad_threshold", "dangling_edge", "pii_dataset", "plaintext_case", "transient:ingest:2", "overcap:check:5"],
 }
 EXPECT = {
     "missing_source": ("validate", "program:wic.source", "QuarantineRecord"),
@@ -108,7 +109,10 @@ def cycle(n, router, seen_diag, last_summary, last_audit_rows):
                 rec["problems"].append(f"inject {inj} failed: {out}")
             planted.append(dict(kind=inj, step=EXPECT[inj][0], point=EXPECT[inj][1], fix=EXPECT[inj][2]))
     rec["injected"] = planted
-    env = {"ONEDOOR_INJECT_TRANSIENT": ",".join(f"{s}:{k}" for s, k in transient_env.items())} if transient_env else None
+    # counters persist in a file so they are consumed only by the run that actually reaches the step
+    inject_file = os.path.join(root, "runtime", "inject.json")
+    json.dump(transient_env, open(inject_file, "w"))
+    env = {"ONEDOOR_INJECT_TRANSIENT_FILE": inject_file}
     tokens = cost = 0.0
     tasks = []
 
@@ -130,7 +134,6 @@ def cycle(n, router, seen_diag, last_summary, last_audit_rows):
     reports, gate_args = [], []
     for it in range(12):
         code, rep = onedoor(root, "build", *gate_args, env_extra=env)
-        env = None  # transient counters live in-process; later runs are clean unless the step still fails
         reports.append(rep)
         st = rep.get("status")
         if st == "Passed" or st == "Failed":
@@ -147,32 +150,46 @@ def cycle(n, router, seen_diag, last_summary, last_audit_rows):
     proposals = [p for r in reports for p in r.get("proposals", [])]
     applied = [a for r in reports for a in r.get("applied", [])]
     all_steps = [s for r in reports for s in r.get("steps_run", [])]
+    _, rows = onedoor(root, "audit", "dump")
+    rows = rows if isinstance(rows, list) else []
+    for r in rows:
+        for k in ("inputs", "outputs"):
+            if isinstance(r.get(k), str):
+                try: r[k] = json.loads(r[k])
+                except json.JSONDecodeError: pass
+    left = json.load(open(inject_file))
+    passed = final.get("status") == "Passed"
     for pl in planted:
         if pl["kind"] in EXPECT:
             hit = [p for p in proposals if p["failure"]["point"] == pl["point"] and pl["fix"] in json.dumps(p["fix"])]
+            viol = [r for r in rows if r["kind"] == "violation" and isinstance(r["outputs"], dict) and r["outputs"].get("point") == pl["point"]]
+            drop = [r for r in rows if r["kind"] == "quarantine_edge_drop" and r["inputs"].get("link") == pl["point"]]
             fixed = [a for a in applied if hit and a["proposal_id"] == hit[0]["id"] and "result" in a]
-            pl["caught"], pl["fixed"] = bool(hit), bool(fixed) and final.get("status") == "Passed"
+            pl["caught"] = bool(hit) or bool(viol)
+            pl["fixed"] = (bool(fixed) or bool(drop)) and passed
             pl["proposal_id"] = hit[0]["id"] if hit else None
+            pl["healed_by"] = "approved " + pl["fix"] if fixed else ("quarantine of " + drop[0]["inputs"]["quarantined"] + " (link audited + violation logged)" if drop else None)
         else:
             step = pl["step"]
             retries = [s for s in all_steps if s.startswith(step + "#") and not s.startswith(step + "#1@")]
-            pl["caught"] = len(retries) > 0
-            pl["fixed"] = final.get("status") == "Passed"
-            pl["retries"] = retries
+            retry_rows = [r for r in rows if r["kind"] == "self_heal_applied" and r["step"] == step and r["inputs"].get("fix") == "Retry"]
+            pl["retries"], pl["retry_rows"], pl["counter_left"] = retries, len(retry_rows), left.get(step)
             pl["full_rerun"] = any(r.get("full_reruns", 0) > 0 for r in reports)
+            pl["caught"] = len(retries) > 0 and len(retry_rows) > 0 and left.get(step) == 0
+            if pl["kind"] == "overcap":
+                pl["caught"] = pl["caught"] and pl["full_rerun"]
+            pl["fixed"] = passed
         rec["caught"] += pl["caught"]
         rec["fixed"] += pl["fixed"]
     # rerun-only-the-failed-step check for approved fixes: the step after the heal is step#2 in the same run
     rec["targeted_reruns"] = sorted({s for s in all_steps if "#2@" in s})
     # audit: chain + pass/fail consistency
     vcode, verify = onedoor(root, "audit", "verify")
-    _, rows = onedoor(root, "audit", "dump")
-    rows = rows if isinstance(rows, list) else []
     bad = [r for r in rows if (r["kind"] == "violation" and r["pass"]) or (r["kind"] == "self_heal_applied" and not r["pass"]) or
-           (r["kind"] == "escalation" and r["pass"])]
+           (r["kind"] == "escalation" and r["pass"]) or (r["kind"] == "trajectory" and isinstance(r["outputs"], dict) and "code" in r["outputs"] and r["pass"])]
     rec["audit"] = dict(chain_ok=verify.get("ok"), rows=len(rows), inconsistent=len(bad),
                         by_kind={k: sum(1 for r in rows if r["kind"] == k) for k in sorted({r["kind"] for r in rows})})
-    new_rows = rows[: max(0, len(rows) - last_audit_rows.get("n", 0))] if False else rows  # fixture is fresh each cycle
+    new_rows = rows  # the fixture is fresh each cycle
     # incremental review: only rows not reviewed before (by content hash) are read
     unseen = [r for r in new_rows if ("row:" + r["hash"]) not in seen_diag]
     for r in new_rows:
