@@ -1,0 +1,10 @@
+name: architecture
+# Event-driven only (push / pull request). No schedules.
+on: [push, pull_request]
+permissions: { contents: read }
+jobs:
+  fitness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/architecture-fitness.py
