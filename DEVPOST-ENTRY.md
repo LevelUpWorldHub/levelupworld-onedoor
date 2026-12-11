@@ -13,7 +13,7 @@ Ready to paste into https://relate.devpost.com. Deadline: Dec 11, 2026, 6:00 PM 
 | Public GitHub repo (tagged `relate`, `relate-neo4j-hackathon`) | https://github.com/LevelUpWorldHub/levelupworld-onedoor |
 | Persistent Relate store | `store/onedoor.rl` (single file, committed) |
 | Image gallery (upload in this order) | `preview/01-home.png`, `preview/02-results-first-door.png`, `preview/03-graph-paths.png`, `preview/04-trust-panel.png`, `preview/05-full-page.png` |
-| Video demo link (1–2 min) | **NOT AVAILABLE YET.** Script: `docs/VIDEO_SCRIPT.md` (1:52). Mark must record and upload it (YouTube/Vimeo), then paste the link. |
+| Video demo link (1–2 min) | **NO LINK YET.** The video is made: `media/onedoor-demo.mp4` (1:53.8, 1920x1080, H.264 + AAC, narration and burned-in captions). It is not uploaded: the Tubealfred-youtube connector has no upload tool, so it must be uploaded to YouTube/Vimeo by hand, then the link pasted here. |
 | License | Apache-2.0 (`LICENSE`) |
 | Team | Mark Yukhimets (individual), Level Up LLC / LevelUpWorld |
 
@@ -96,7 +96,7 @@ Tokens are estimates (no model calls). Each cycle and each injection is stored a
 - Screening estimate only; agencies decide eligibility. The compliance material is an engineering checklist, not legal advice.
 
 ## Fields we cannot fill / open items
-1. **Demo video (required, 1–2 min).** Not recorded. Mark records it from `docs/VIDEO_SCRIPT.md` and uploads it.
+1. **Demo video (required, 1–2 min).** Recorded as `media/onedoor-demo.mp4` (1:53.8). **Not yet hosted**: no YouTube/Vimeo link exists. Upload it and paste the link.
 2. **Challenge-specific questions** on the logged-in submit form (if any): not visible without signing in. Fill them at submit time.
 3. **Eligibility confirmations** (age of majority, not a Neo4j employee, and the government-employee rule noted in REQUIREMENTS.md): Mark must confirm these himself.
 4. **Keep the repo public and tagged through judging**, at least until Dec 17 per the rules.

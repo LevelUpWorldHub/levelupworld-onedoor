@@ -1,0 +1,38 @@
+[
+ {
+  "id": "s1",
+  "text": "LevelUpWorld presents OneDoor. If you qualify for one benefit, you often qualify for four more, automatically, by law. But those links are scattered across a dozen agency sites. OneDoor puts them in a graph."
+ },
+ {
+  "id": "s2",
+  "text": "The whole graph is one Relate file in the repo: programs, agencies, application channels, documents, and the CONFERS relationships, each citing its official source. Relate runs embedded in our Rust binary, with no server."
+ },
+ {
+  "id": "s3",
+  "text": "Here is the live app. A Washington family of four earning sixty thousand dollars, with a child under five and a school-age child, clicks Show my doors."
+ },
+ {
+  "id": "s4",
+  "text": "They are at one hundred eighty-one percent of the poverty guideline. The graph walks one to three hops: SNAP unlocks Lifeline, energy assistance and free school meals. That makes SNAP their first door."
+ },
+ {
+  "id": "s5",
+  "text": "It ranks where to apply, so one Washington Connection form covers four programs, and which documents to gather once. The graph highlights the paths that opened, and a separate Checker agent re-proves every hop before you see it."
+ },
+ {
+  "id": "s6",
+  "text": "The trust panel shows the audit ledger, signed with hybrid post-quantum ML-DSA-65 plus Ed25519, and verified. Saved data is encrypted with AES-256-GCM under a key wrapped with ML-KEM-768 plus X25519."
+ },
+ {
+  "id": "s7",
+  "text": "The compliance monitor blocks identifiers like a Social Security number, and refuses to save a case without explicit consent. In our three-cycle stress gate, all fifty tests passed every cycle, and all sixteen injected failures were caught and self-healed."
+ },
+ {
+  "id": "s8",
+  "text": "When something breaks, OneDoor finds the exact point, proposes the smallest fix, waits for approval, and reruns only that step. Every attempt is a signed, hash-chained audit row."
+ },
+ {
+  "id": "s9",
+  "text": "The same public graph is mirrored to Neo4j AuraDB, and every screening writes a content-hashed trajectory row there. LevelUpWorld OneDoor: help that's connected, for everyone. Built on Relate."
+ }
+]

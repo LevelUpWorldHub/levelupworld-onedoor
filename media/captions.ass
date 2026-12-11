@@ -1,0 +1,46 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,DejaVu Sans,44,&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,0,0,0,0,100,100,0,0,3,3,0,2,120,120,40,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.25,0:00:02.06,Cap,,0,0,0,,LevelUpWorld presents OneDoor.
+Dialogue: 0,0:00:02.06,0:00:06.84,Cap,,0,0,0,,If you qualify for one benefit, you often qualify for four more, automatically,
+Dialogue: 0,0:00:06.84,0:00:07.26,Cap,,0,0,0,,by law.
+Dialogue: 0,0:00:07.26,0:00:10.76,Cap,,0,0,0,,But those links are scattered across a dozen agency sites.
+Dialogue: 0,0:00:10.76,0:00:12.51,Cap,,0,0,0,,OneDoor puts them in a graph.
+Dialogue: 0,0:00:13.06,0:00:17.77,Cap,,0,0,0,,The whole graph is one Relate file in the repo: programs, agencies, application
+Dialogue: 0,0:00:17.77,0:00:22.30,Cap,,0,0,0,,channels, documents, and the CONFERS relationships, each citing its official
+Dialogue: 0,0:00:22.30,0:00:22.71,Cap,,0,0,0,,source.
+Dialogue: 0,0:00:22.71,0:00:26.05,Cap,,0,0,0,,Relate runs embedded in our Rust binary, with no server.
+Dialogue: 0,0:00:26.60,0:00:27.77,Cap,,0,0,0,,Here is the live app.
+Dialogue: 0,0:00:27.77,0:00:31.78,Cap,,0,0,0,,A Washington family of four earning sixty thousand dollars, with a child
+Dialogue: 0,0:00:31.78,0:00:34.90,Cap,,0,0,0,,under five and a school-age child, clicks Show my doors.
+Dialogue: 0,0:00:35.45,0:00:38.98,Cap,,0,0,0,,They are at one hundred eighty-one percent of the poverty guideline.
+Dialogue: 0,0:00:38.98,0:00:42.87,Cap,,0,0,0,,The graph walks one to three hops: SNAP unlocks Lifeline, energy assistance
+Dialogue: 0,0:00:42.87,0:00:44.01,Cap,,0,0,0,,and free school meals.
+Dialogue: 0,0:00:44.01,0:00:45.72,Cap,,0,0,0,,That makes SNAP their first door.
+Dialogue: 0,0:00:46.27,0:00:50.49,Cap,,0,0,0,,It ranks where to apply, so one Washington Connection form covers four programs,
+Dialogue: 0,0:00:50.49,0:00:52.33,Cap,,0,0,0,,and which documents to gather once.
+Dialogue: 0,0:00:52.33,0:00:56.13,Cap,,0,0,0,,The graph highlights the paths that opened, and a separate Checker agent
+Dialogue: 0,0:00:56.13,0:00:58.13,Cap,,0,0,0,,re-proves every hop before you see it.
+Dialogue: 0,0:00:58.68,0:01:05.38,Cap,,0,0,0,,The trust panel shows the audit ledger, signed with hybrid post-quantum
+Dialogue: 0,0:01:05.38,0:01:08.88,Cap,,0,0,0,,ML-DSA-65 plus Ed25519, and verified.
+Dialogue: 0,0:01:08.88,0:01:16.05,Cap,,0,0,0,,Saved data is encrypted with AES-256-GCM under a key wrapped with ML-KEM-768
+Dialogue: 0,0:01:16.05,0:01:17.18,Cap,,0,0,0,,plus X25519.
+Dialogue: 0,0:01:17.73,0:01:21.64,Cap,,0,0,0,,The compliance monitor blocks identifiers like a Social Security number,
+Dialogue: 0,0:01:21.64,0:01:24.46,Cap,,0,0,0,,and refuses to save a case without explicit consent.
+Dialogue: 0,0:01:24.46,0:01:28.31,Cap,,0,0,0,,In our three-cycle stress gate, all fifty tests passed every cycle, and
+Dialogue: 0,0:01:28.31,0:01:31.46,Cap,,0,0,0,,all sixteen injected failures were caught and self-healed.
+Dialogue: 0,0:01:32.01,0:01:36.22,Cap,,0,0,0,,When something breaks, OneDoor finds the exact point, proposes the smallest
+Dialogue: 0,0:01:36.22,0:01:39.07,Cap,,0,0,0,,fix, waits for approval, and reruns only that step.
+Dialogue: 0,0:01:39.07,0:01:41.88,Cap,,0,0,0,,Every attempt is a signed, hash-chained audit row.
+Dialogue: 0,0:01:42.43,0:01:47.03,Cap,,0,0,0,,The same public graph is mirrored to Neo4j AuraDB, and every screening writes
+Dialogue: 0,0:01:47.03,0:01:49.30,Cap,,0,0,0,,a content-hashed trajectory row there.
+Dialogue: 0,0:01:49.30,0:01:52.77,Cap,,0,0,0,,LevelUpWorld OneDoor: help that's connected, for everyone.
+Dialogue: 0,0:01:52.77,0:01:53.73,Cap,,0,0,0,,Built on Relate.
