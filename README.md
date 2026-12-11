@@ -4,6 +4,49 @@ Find the one benefits application that opens the most doors: a public-benefits g
 
 **Live demo:** https://levelupworld-onedoor.vercel.app · **Repo:** https://github.com/LevelUpWorldHub/levelupworld-onedoor
 
+**Devpost:** https://devpost.com/software/levelupworld-onedoor · **Demo video:** https://youtu.be/MYpbBzkL-eQ
+
+## 10-Second Judge Quickstart
+
+```bash
+git clone https://github.com/LevelUpWorldHub/levelupworld-onedoor && cd levelupworld-onedoor
+./scripts/verify-judge.sh
+```
+
+`scripts/verify-judge.sh` runs fully offline, with no network and no API keys (it needs Rust; the optional `relate` CLI is used for the traversal when installed). It:
+1. prints a live Relate traversal over the committed single-file store `store/onedoor.rl` (read-only, on a temporary copy): every `CONFERS*1..3` path out of SNAP, with the official basis for each hop;
+2. screens a family of 4 at $60k in WA and shows the first door (SNAP opens Lifeline, LIHEAP and school meals) and the Checker verdict;
+3. verifies the signed, hash-chained audit ledger (`onedoor audit verify`: ML-DSA-65 + Ed25519);
+4. runs the full test suite (50 tests) and prints `PASS` or `FAIL` with a matching exit code.
+
+Or try the live app: https://levelupworld-onedoor.vercel.app. The three preset buttons above the form ("Family of 4 · $60k · WA", "Senior on SSI · $14k · WA", "Single parent + infant · $32k · WA") fill the form and screen in one click.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["Browser UI<br/>LevelUpWorld OneDoor<br/>one-click presets"] -->|POST /api/screen| MON
+  AG["Agent clients"] -->|"/api/secure/* hybrid PQ channel<br/>ML-KEM-768 + X25519, AES-256-GCM"| MON
+  subgraph Agents["Five agents sharing one Relate store"]
+    MON["Monitor<br/>security + compliance on every ingest, write, API call"]
+    ING["Ingest<br/>nodes in one transaction"]
+    LNK["Link<br/>checks both endpoints"]
+    ANS["Answer<br/>walks CONFERS*1..3 paths"]
+    CHK["Checker<br/>re-derives every claim"]
+  end
+  DS["data/programs.json<br/>cited official sources"] --> ING --> LNK
+  LNK --> RL[("store/onedoor.rl<br/>single-file Relate 1.6.0<br/>75 nodes, 127 relationships")]
+  MON --> RL
+  RL --> ANS --> CHK --> OUT["Likely · Unlocked · First door<br/>where to apply · gather once"]
+  RL -. "mirrored (idempotent MERGE)" .-> AURA[("Neo4j AuraDB<br/>/api/graph reads<br/>hashed :Trajectory writes")]
+  COMP["Compliance layer<br/>18 rules: US federal, WA state,<br/>GDPR / international<br/>(engineering checklist)"] --> MON
+  MON -->|violations| HEAL["Self-heal<br/>diagnose exact point → minimal fix<br/>→ approval → rerun only that step"]
+  PQC["Hybrid PQ crypto<br/>ML-DSA-65 + Ed25519 signatures<br/>ML-KEM-768 + X25519 key wrap<br/>AES-256-GCM at rest"] --> AUD
+  HEAL --> AUD[("runtime/audit.rl<br/>signed, hash-chained,<br/>content-hash-deduped audit rows")]
+  MON --> AUD
+  MCP["Other agents via Relate MCP<br/>(read-only)"] --> RL
+```
+
 ![LevelUpWorld OneDoor results](preview/02-results-first-door.png)
 
 ## Use case

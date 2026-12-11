@@ -29,6 +29,11 @@
   .row { display:grid; grid-template-columns: 3fr 2fr; gap:16px; } @media (max-width: 1100px) { .row { grid-template-columns: 1fr; } }
   code { background:#eef0f3; padding:0 4px; border-radius:4px; }
   .sr { position:absolute; left:-9999px; }
+  .presets { display:grid; gap:6px; margin:2px 0 6px; }
+  .presets .lbl { font-weight:600; font-size:.92rem; color:var(--muted); }
+  button.preset { margin:0; width:100%; padding:8px 10px; font-size:.92rem; font-weight:600; text-align:left; color:var(--accent); background:#eef6f2; border:1px solid var(--accent); border-radius:6px; cursor:pointer; }
+  button.preset:hover { background:#e0efe8; }
+  button.preset[aria-pressed="true"] { color:#fff; background:var(--accent); }
 </style>
 </head>
 <body>
@@ -39,6 +44,12 @@
 <main>
   <form id="f" aria-describedby="privacy">
     <h2>Your household</h2>
+    <div class="presets" role="group" aria-label="Try a sample household in one click">
+      <span class="lbl">Judges: try a sample household in one click</span>
+      <button type="button" class="preset" data-size="4" data-income="60000" data-state="WA" data-flags="child_under_5,school_age_child" aria-pressed="false">Family of 4 · $60k · WA</button>
+      <button type="button" class="preset" data-size="1" data-income="14000" data-state="WA" data-flags="age_65_plus" aria-pressed="false">Senior on SSI · $14k · WA</button>
+      <button type="button" class="preset" data-size="2" data-income="32000" data-state="WA" data-flags="child_under_5" aria-pressed="false">Single parent + infant · $32k · WA</button>
+    </div>
     <label for="size">People in household</label>
     <input id="size" type="number" min="1" max="20" value="4" required>
     <label for="income">Yearly household income before taxes (USD)</label>
@@ -117,6 +128,13 @@ async function init() {
   screen();
 }
 $("#f").addEventListener("submit", screen);
+document.querySelectorAll("button.preset").forEach(b => b.addEventListener("click", () => {
+  $("#size").value = b.dataset.size; $("#income").value = b.dataset.income; $("#state").value = b.dataset.state;
+  const want = new Set(b.dataset.flags.split(",").filter(Boolean));
+  document.querySelectorAll("fieldset input").forEach(i => { i.checked = want.has(i.value); });
+  document.querySelectorAll("button.preset").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  screen();
+}));
 init();
 </script>
 </body>
