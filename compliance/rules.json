@@ -1,5 +1,5 @@
 {
-  "disclaimer": "Engineering checklist, not legal advice. Statuses describe OneDoor as built in this repo (a public-benefits screener run by Level Up LLC or a self-hosting user). Have counsel review before any real deployment.",
+  "disclaimer": "Engineering checklist, not legal advice. Statuses describe OneDoor as built in this repo (a public-benefits screener run by Level Up World LLC or a self-hosting user). Have counsel review before any real deployment.",
   "verified_on": "2026-12-10",
   "data_types": {
     "public_dataset": "program rules, agencies, channels, citations (no personal data)",
@@ -13,7 +13,7 @@
     {"id": "us_coppa", "jurisdiction": "US federal", "name": "Children's Online Privacy Protection Act (COPPA) and COPPA Rule", "citation": "15 U.S.C. §§ 6501–6506; 16 CFR Part 312", "status": "conditional",
      "reason": "OneDoor is for adults screening their household and is not directed to children under 13. It collects only yes/no household flags about children, never a child's personal information. Applies if a deployment targets children or knowingly collects data from a child.", "controls": ["api_allowlist", "forbidden_pii"], "source_url": "https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-312"},
     {"id": "us_hipaa", "jurisdiction": "US federal", "name": "HIPAA Privacy and Security Rules", "citation": "45 CFR Parts 160 and 164", "status": "n/a",
-     "reason": "Level Up LLC is not a covered entity or business associate and OneDoor does not receive PHI from one. Becomes conditional if a hospital or health plan deploys it on its own behalf (then a BAA and the Security Rule apply).", "controls": [], "source_url": "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164"},
+     "reason": "Level Up World LLC is not a covered entity or business associate and OneDoor does not receive PHI from one. Becomes conditional if a hospital or health plan deploys it on its own behalf (then a BAA and the Security Rule apply).", "controls": [], "source_url": "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164"},
     {"id": "us_glba", "jurisdiction": "US federal", "name": "Gramm-Leach-Bliley Act privacy + FTC Safeguards Rule", "citation": "15 U.S.C. §§ 6801–6809; 16 CFR Part 314", "status": "n/a",
      "reason": "OneDoor is not a financial institution and offers no financial product. A self-reported income figure for screening does not make it one.", "controls": [], "source_url": "https://www.law.cornell.edu/uscode/text/15/6801"},
     {"id": "us_ada_title2", "jurisdiction": "US federal", "name": "ADA Title II web and mobile accessibility rule", "citation": "42 U.S.C. § 12132; 28 CFR Part 35, Subpart H, § 35.200 (WCAG 2.1 Level AA; compliance dates April 26, 2027 / April 26, 2028 per 91 FR 20912, Apr. 20, 2026)", "status": "conditional",

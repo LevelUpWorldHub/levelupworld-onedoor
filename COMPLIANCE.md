@@ -17,7 +17,7 @@ Pregnancy and disability flags are health data. That is what drives the Washingt
 | --- | --- | --- | --- |
 | FTC Act §5 | 15 U.S.C. § 45(a) | **applies** | Our privacy and security claims must be true; SECURITY.md states exactly what is and is not protected. |
 | COPPA | 15 U.S.C. §§ 6501–6506; 16 CFR Part 312 | conditional | Not directed to children under 13; it takes only yes/no household flags about children. It applies if a deployment targets kids. |
-| HIPAA | 45 CFR Parts 160, 164 | n/a | Level Up LLC is not a covered entity or business associate, and no PHI comes from one. It becomes relevant if a hospital deploys OneDoor on its own behalf. |
+| HIPAA | 45 CFR Parts 160, 164 | n/a | Level Up World LLC is not a covered entity or business associate, and no PHI comes from one. It becomes relevant if a hospital deploys OneDoor on its own behalf. |
 | GLBA / Safeguards Rule | 15 U.S.C. §§ 6801–6809; 16 CFR Part 314 | n/a | OneDoor is not a financial institution. |
 | ADA Title II web rule | 42 U.S.C. § 12132; 28 CFR 35 Subpart H, § 35.200 | conditional | Binding if a state or local government provides OneDoor. WCAG 2.1 AA; compliance dates are Apr 26, 2027 and Apr 26, 2028 (extended by 91 FR 20912, Apr 20, 2026). |
 | ADA Title III | 42 U.S.C. § 12182 | conditional | Courts differ on websites; same WCAG target. |

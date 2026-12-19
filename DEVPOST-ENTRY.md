@@ -17,7 +17,7 @@ Packaged for https://relate.devpost.com. Deadline: Dec 11, 2026, 6:00 PM PT.
 | Image gallery (upload in this order) | `preview/01-home.png`, `preview/02-results-first-door.png`, `preview/03-graph-paths.png`, `preview/04-trust-panel.png`, `preview/05-full-page.png` |
 | Video demo link (1–2 min) | https://youtu.be/MYpbBzkL-eQ (live) |
 | License | Apache-2.0 (`LICENSE`) |
-| Team | Mark Yukhimets (individual), Level Up LLC / LevelUpWorld |
+| Team | Mark Yukhimets (individual), Level Up World LLC / LevelUpWorld |
 
 ## About the project (paste as the "story")
 
